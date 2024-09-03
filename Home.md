@@ -30,7 +30,7 @@ Parser takes in Tokens and forms an Abstract Syntax Tree that represents the cod
 
 ## Syntax Module
 
-What transforms tokens into the AST (Abstract Syntax Tree) is a `SyntaxModule`. This is a trait that implements:
+What transforms tokens into the AST (Abstract Syntax Tree) is a `SyntaxModule`. It can be a `Text` literal, `echo` builtin or `Add` operator. The `SyntaxModule` is a trait that implements:
 - `parse` method that parses the module and determines whether or not the corresponding token string represents this sytax module. If otherwise, then a `Failure::Quiet` is returned that means that this is not the correct module to parse the tokens. However if this is the correct module but an error is encountered, then `Failure::Loud` is returned with an error (or warning / info) is returned.
 - `new` method that instantiates a new SyntaxModule.
 - `syntax_name!("<name of this module>")` that identifies this syntax module with it's name.
@@ -42,6 +42,25 @@ fn parse(&mut self, meta: &mut M) where M: Metadata -> SyntaxResult;
 ```
 
 Parsing returns a `SyntaxResult` that under the hood is represented as `Result<(), Failure>` . It means that parsing can be finished successfully or it can fail returning a `Failure` object.
+
+Here is an example `SyntaxModule` that parses `Bool` literal:
+```rs
+impl SyntaxModule<ParserMetadata> for Bool {
+    syntax_name!("Bool");
+
+    fn new() -> Self {
+        Bool {
+            value: false
+        }
+    }
+
+    fn parse(&mut self, meta: &mut ParserMetadata) -> SyntaxResult {
+        let value = token_by(meta, |value| ["true", "false"].contains(&value.as_str()))?;
+        self.value = value == "true";
+        Ok(())
+    }
+}
+```
 
 ## Metadata
 
